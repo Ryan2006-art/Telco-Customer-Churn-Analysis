@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telco Retention Dashboard</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#14293b;background:#edf3f4}
+*{box-sizing:border-box} body{margin:0} header{background:#0c303e;color:white;padding:2rem max(1rem, calc((100% - 1150px)/2))}
+h1{margin:0;font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-.04em} h2{margin:0 0 1rem;font-size:1.14rem} p{line-height:1.55}
+header p{margin:.45rem 0;color:#c4dedf} main{max-width:1182px;margin:auto;padding:1rem}
+.filters,.kpis,.charts{display:grid;gap:.85rem;margin-bottom:.85rem}
+.filters{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.panel{background:white;border:1px solid #ccdadc;border-radius:14px;padding:1rem}
+label,.caption{display:block;font-size:.82rem;font-weight:700;color:#405865} select,button{width:100%;min-height:42px;margin-top:.35rem;padding:.4rem;border:1px solid #859ba1;border-radius:7px;background:white;color:#14293b;font:inherit}
+button{background:#0c514f;color:white;font-weight:700;cursor:pointer} .value{font-size:1.5rem;font-weight:760;margin-top:.25rem}
+.bar{margin:.8rem 0}.bartext{display:flex;justify-content:space-between;gap:1rem;font-size:.88rem} .track{background:#e5eeef;border-radius:6px;height:9px;margin-top:.27rem;overflow:hidden}.fill{background:#097c73;height:100%}
+.table-wrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:.88rem} th,td{border-bottom:1px solid #e0e8e9;padding:.55rem;text-align:right;white-space:nowrap} th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left} caption{text-align:left;margin-bottom:.6rem;color:#405865} footer{color:#405865;font-size:.85rem;margin-top:1rem}
+</style></head>
+<body><header><h1>Telco Retention Dashboard</h1><p>Customer churn and recurring revenue by account segment</p></header>
+<main><section class="filters panel" aria-label="Dashboard filters" id="filters"></section>
+<section class="kpis" aria-label="Key metrics" id="kpis" aria-live="polite"></section>
+<section class="charts" aria-label="Churn rates by segment" id="charts"></section>
+<section class="panel table-wrap"><h2>Contract and payment combinations</h2>
+<table><caption>Sorted by churn rate in the current selection</caption><thead><tr><th scope="col">Contract</th><th scope="col">Payment method</th><th scope="col">Customers</th><th scope="col">Churned</th><th scope="col">Churn rate</th><th scope="col">Churned MRR</th></tr></thead><tbody id="risk"></tbody></table></section>
+<footer>Churned MRR is the sum of monthly charges for customers marked as churned. All MRR includes retained and churned customers in the snapshot.</footer>
+<noscript>Enable JavaScript to use the dashboard filters.</noscript></main>
+<script>
+const data = [["Month-to-month", "Bank transfer (automatic)", "DSL", "0–12 Months", 79, 21, 402860, 95585], ["Month-to-month", "Bank transfer (automatic)", "DSL", "13–24 Months", 39, 7, 213345, 38245], ["Month-to-month", "Bank transfer (automatic)", "DSL", "25–48 Months", 57, 9, 318325, 39000], ["Month-to-month", "Bank transfer (automatic)", "DSL", "49+ Months", 22, 2, 115575, 9560], ["Month-to-month", "Bank transfer (automatic)", "Fiber optic", "0–12 Months", 87, 71, 722700, 595615], ["Month-to-month", "Bank transfer (automatic)", "Fiber optic", "13–24 Months", 71, 23, 606765, 197685], ["Month-to-month", "Bank transfer (automatic)", "Fiber optic", "25–48 Months", 102, 42, 934515, 388900], ["Month-to-month", "Bank transfer (automatic)", "Fiber optic", "49+ Months", 67, 13, 621920, 124010], ["Month-to-month", "Bank transfer (automatic)", "No", "0–12 Months", 42, 9, 85020, 18690], ["Month-to-month", "Bank transfer (automatic)", "No", "13–24 Months", 10, 3, 20820, 5940], ["Month-to-month", "Bank transfer (automatic)", "No", "25–48 Months", 13, 1, 27285, 1965], ["Month-to-month", "Credit card (automatic)", "DSL", "0–12 Months", 74, 28, 378225, 137245], ["Month-to-month", "Credit card (automatic)", "DSL", "13–24 Months", 44, 9, 230435, 45645], ["Month-to-month", "Credit card (automatic)", "DSL", "25–48 Months", 50, 11, 264235, 53115], ["Month-to-month", "Credit card (automatic)", "DSL", "49+ Months", 17, 2, 92190, 11475], ["Month-to-month", "Credit card (automatic)", "Fiber optic", "0–12 Months", 75, 46, 622420, 390325], ["Month-to-month", "Credit card (automatic)", "Fiber optic", "13–24 Months", 62, 28, 536940, 245905], ["Month-to-month", "Credit card (automatic)", "Fiber optic", "25–48 Months", 102, 33, 901785, 292930], ["Month-to-month", "Credit card (automatic)", "Fiber optic", "49+ Months", 54, 15, 516240, 143955], ["Month-to-month", "Credit card (automatic)", "No", "0–12 Months", 42, 5, 85325, 10380], ["Month-to-month", "Credit card (automatic)", "No", "13–24 Months", 15, 1, 31360, 2540], ["Month-to-month", "Credit card (automatic)", "No", "25–48 Months", 7, 0, 13805, 0], ["Month-to-month", "Credit card (automatic)", "No", "49+ Months", 1, 0, 2000, 0], ["Month-to-month", "Electronic check", "DSL", "0–12 Months", 282, 142, 1330570, 631890], ["Month-to-month", "Electronic check", "DSL", "13–24 Months", 85, 30, 435950, 144935], ["Month-to-month", "Electronic check", "DSL", "25–48 Months", 77, 14, 408755, 72435], ["Month-to-month", "Electronic check", "DSL", "49+ Months", 30, 6, 158970, 28385], ["Month-to-month", "Electronic check", "Fiber optic", "0–12 Months", 631, 449, 5193495, 3716600], ["Month-to-month", "Electronic check", "Fiber optic", "13–24 Months", 255, 150, 2255480, 1335365], ["Month-to-month", "Electronic check", "Fiber optic", "25–48 Months", 286, 140, 2646605, 1294675], ["Month-to-month", "Electronic check", "Fiber optic", "49+ Months", 135, 50, 1299230, 481510], ["Month-to-month", "Electronic check", "No", "0–12 Months", 41, 11, 83090, 21825], ["Month-to-month", "Electronic check", "No", "13–24 Months", 15, 2, 31695, 3940], ["Month-to-month", "Electronic check", "No", "25–48 Months", 13, 0, 29215, 0], ["Month-to-month", "Mailed check", "DSL", "0–12 Months", 255, 102, 1192315, 470470], ["Month-to-month", "Mailed check", "DSL", "13–24 Months", 64, 9, 342460, 47715], ["Month-to-month", "Mailed check", "DSL", "25–48 Months", 43, 2, 231805, 11025], ["Month-to-month", "Mailed check", "DSL", "49+ Months", 5, 0, 25830, 0], ["Month-to-month", "Mailed check", "Fiber optic", "0–12 Months", 123, 77, 979700, 615290], ["Month-to-month", "Mailed check", "Fiber optic", "13–24 Months", 37, 14, 321325, 125735], ["Month-to-month", "Mailed check", "Fiber optic", "25–48 Months", 31, 11, 270640, 99700], ["Month-to-month", "Mailed check", "Fiber optic", "49+ Months", 10, 0, 88350, 0], ["Month-to-month", "Mailed check", "No", "0–12 Months", 263, 63, 532930, 126230], ["Month-to-month", "Mailed check", "No", "13–24 Months", 40, 2, 81540, 4380], ["Month-to-month", "Mailed check", "No", "25–48 Months", 21, 1, 43435, 1955], ["Month-to-month", "Mailed check", "No", "49+ Months", 1, 1, 1940, 1940], ["One year", "Bank transfer (automatic)", "DSL", "0–12 Months", 4, 1, 19035, 2410], ["One year", "Bank transfer (automatic)", "DSL", "13–24 Months", 19, 3, 118725, 18075], ["One year", "Bank transfer (automatic)", "DSL", "25–48 Months", 53, 3, 336180, 21175], ["One year", "Bank transfer (automatic)", "DSL", "49+ Months", 69, 4, 435255, 28015], ["One year", "Bank transfer (automatic)", "Fiber optic", "13–24 Months", 6, 2, 55875, 19860], ["One year", "Bank transfer (automatic)", "Fiber optic", "25–48 Months", 50, 4, 474245, 36810], ["One year", "Bank transfer (automatic)", "Fiber optic", "49+ Months", 101, 17, 1011215, 177765], ["One year", "Bank transfer (automatic)", "No", "0–12 Months", 8, 1, 15970, 1980], ["One year", "Bank transfer (automatic)", "No", "13–24 Months", 20, 1, 41755, 2015], ["One year", "Bank transfer (automatic)", "No", "25–48 Months", 37, 1, 78475, 2530], ["One year", "Bank transfer (automatic)", "No", "49+ Months", 24, 1, 51900, 2080], ["One year", "Credit card (automatic)", "DSL", "0–12 Months", 9, 1, 42985, 5365], ["One year", "Credit card (automatic)", "DSL", "13–24 Months", 17, 4, 96480, 23035], ["One year", "Credit card (automatic)", "DSL", "25–48 Months", 77, 8, 474710, 56750], ["One year", "Credit card (automatic)", "DSL", "49+ Months", 69, 4, 444870, 28150], ["One year", "Credit card (automatic)", "Fiber optic", "0–12 Months", 1, 0, 8515, 0], ["One year", "Credit card (automatic)", "Fiber optic", "13–24 Months", 8, 0, 71305, 0], ["One year", "Credit card (automatic)", "Fiber optic", "25–48 Months", 35, 6, 344505, 61935], ["One year", "Credit card (automatic)", "Fiber optic", "49+ Months", 106, 17, 1063145, 177300], ["One year", "Credit card (automatic)", "No", "0–12 Months", 10, 1, 20760, 1930], ["One year", "Credit card (automatic)", "No", "13–24 Months", 17, 0, 34895, 0], ["One year", "Credit card (automatic)", "No", "25–48 Months", 28, 0, 58425, 0], ["One year", "Credit card (automatic)", "No", "49+ Months", 21, 0, 44705, 0], ["One year", "Electronic check", "DSL", "0–12 Months", 11, 3, 69990, 15115], ["One year", "Electronic check", "DSL", "13–24 Months", 15, 1, 90480, 5595], ["One year", "Electronic check", "DSL", "25–48 Months", 46, 2, 273305, 11535], ["One year", "Electronic check", "DSL", "49+ Months", 44, 5, 291280, 30940], ["One year", "Electronic check", "Fiber optic", "0–12 Months", 4, 1, 39060, 10565], ["One year", "Electronic check", "Fiber optic", "13–24 Months", 4, 1, 36880, 10095], ["One year", "Electronic check", "Fiber optic", "25–48 Months", 59, 17, 563875, 166795], ["One year", "Electronic check", "Fiber optic", "49+ Months", 129, 32, 1303735, 327510], ["One year", "Electronic check", "No", "0–12 Months", 8, 0, 16925, 0], ["One year", "Electronic check", "No", "13–24 Months", 4, 0, 8495, 0], ["One year", "Electronic check", "No", "25–48 Months", 12, 1, 26460, 2040], ["One year", "Electronic check", "No", "49+ Months", 11, 1, 24120, 2490], ["One year", "Mailed check", "DSL", "0–12 Months", 18, 2, 92315, 14405], ["One year", "Mailed check", "DSL", "13–24 Months", 28, 3, 173825, 20865], ["One year", "Mailed check", "DSL", "25–48 Months", 65, 9, 387185, 54195], ["One year", "Mailed check", "DSL", "49+ Months", 26, 0, 152995, 0], ["One year", "Mailed check", "Fiber optic", "0–12 Months", 2, 1, 18955, 9550], ["One year", "Mailed check", "Fiber optic", "13–24 Months", 5, 1, 47200, 10595], ["One year", "Mailed check", "Fiber optic", "25–48 Months", 10, 4, 96450, 38370], ["One year", "Mailed check", "Fiber optic", "49+ Months", 19, 1, 189255, 10045], ["One year", "Mailed check", "No", "0–12 Months", 49, 2, 99380, 3960], ["One year", "Mailed check", "No", "13–24 Months", 54, 0, 108195, 0], ["One year", "Mailed check", "No", "25–48 Months", 46, 0, 95515, 0], ["One year", "Mailed check", "No", "49+ Months", 15, 0, 31855, 0], ["Two year", "Bank transfer (automatic)", "DSL", "0–12 Months", 2, 0, 11445, 0], ["Two year", "Bank transfer (automatic)", "DSL", "13–24 Months", 5, 0, 33965, 0], ["Two year", "Bank transfer (automatic)", "DSL", "25–48 Months", 18, 0, 110045, 0], ["Two year", "Bank transfer (automatic)", "DSL", "49+ Months", 199, 3, 1425580, 21290], ["Two year", "Bank transfer (automatic)", "Fiber optic", "25–48 Months", 11, 0, 109200, 0], ["Two year", "Bank transfer (automatic)", "Fiber optic", "49+ Months", 151, 15, 1583120, 158015], ["Two year", "Bank transfer (automatic)", "No", "0–12 Months", 7, 0, 15530, 0], ["Two year", "Bank transfer (automatic)", "No", "13–24 Months", 7, 0, 15875, 0], ["Two year", "Bank transfer (automatic)", "No", "25–48 Months", 35, 0, 74515, 0], ["Two year", "Bank transfer (automatic)", "No", "49+ Months", 129, 1, 287510, 1975], ["Two year", "Credit card (automatic)", "DSL", "0–12 Months", 4, 0, 23555, 0], ["Two year", "Credit card (automatic)", "DSL", "13–24 Months", 5, 0, 36910, 0], ["Two year", "Credit card (automatic)", "DSL", "25–48 Months", 31, 1, 204445, 5435], ["Two year", "Credit card (automatic)", "DSL", "49+ Months", 197, 4, 1453500, 30735], ["Two year", "Credit card (automatic)", "Fiber optic", "25–48 Months", 9, 0, 95430, 0], ["Two year", "Credit card (automatic)", "Fiber optic", "49+ Months", 145, 6, 1511485, 65520], ["Two year", "Credit card (automatic)", "No", "0–12 Months", 10, 0, 21580, 0], ["Two year", "Credit card (automatic)", "No", "13–24 Months", 13, 0, 28680, 0], ["Two year", "Credit card (automatic)", "No", "25–48 Months", 40, 1, 85815, 2475], ["Two year", "Credit card (automatic)", "No", "49+ Months", 127, 1, 281525, 2515], ["Two year", "Electronic check", "DSL", "13–24 Months", 1, 0, 6435, 0], ["Two year", "Electronic check", "DSL", "25–48 Months", 8, 0, 53130, 0], ["Two year", "Electronic check", "DSL", "49+ Months", 49, 4, 351370, 23110], ["Two year", "Electronic check", "Fiber optic", "13–24 Months", 1, 0, 9655, 0], ["Two year", "Electronic check", "Fiber optic", "25–48 Months", 10, 2, 101795, 18505], ["Two year", "Electronic check", "Fiber optic", "49+ Months", 81, 7, 854835, 73020], ["Two year", "Electronic check", "No", "0–12 Months", 1, 0, 2005, 0], ["Two year", "Electronic check", "No", "25–48 Months", 9, 0, 19805, 0], ["Two year", "Electronic check", "No", "49+ Months", 8, 0, 17810, 0], ["Two year", "Mailed check", "DSL", "0–12 Months", 12, 0, 69705, 0], ["Two year", "Mailed check", "DSL", "13–24 Months", 14, 0, 66640, 0], ["Two year", "Mailed check", "DSL", "25–48 Months", 22, 0, 146700, 0], ["Two year", "Mailed check", "DSL", "49+ Months", 61, 0, 431650, 0], ["Two year", "Mailed check", "Fiber optic", "25–48 Months", 5, 1, 50320, 9550], ["Two year", "Mailed check", "Fiber optic", "49+ Months", 16, 0, 170275, 0], ["Two year", "Mailed check", "No", "0–12 Months", 32, 0, 66615, 0], ["Two year", "Mailed check", "No", "13–24 Months", 44, 0, 92600, 0], ["Two year", "Mailed check", "No", "25–48 Months", 76, 1, 158395, 2450], ["Two year", "Mailed check", "No", "49+ Months", 100, 1, 221135, 1935]];
+const labels = ['Contract Type','Payment Method','Internet Service','Tenure Group'];
+const options = [["Month-to-month", "One year", "Two year"], ["Bank transfer (automatic)", "Credit card (automatic)", "Electronic check", "Mailed check"], ["DSL", "Fiber optic", "No"], ["0–12 Months", "13–24 Months", "25–48 Months", "49+ Months"]];
+const number = new Intl.NumberFormat('en-US');
+const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const percent = (a,b) => b ? (100*a/b).toFixed(2)+'%' : '—';
+const amount = v => money.format(v/100);
+const el = (tag, text, css) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (css) node.className = css;
+  return node;
+};
+const filters = document.getElementById('filters');
+const selects = labels.map((name,i) => {
+  const label = el('label',name);
+  const select = el('select');
+  select.add(new Option('All',''));
+  options[i].forEach(value => select.add(new Option(value,value)));
+  label.append(select);
+  filters.append(label);
+  select.addEventListener('change',render);
+  return select;
+});
+const reset = el('button','Reset filters');
+reset.addEventListener('click',() => { selects.forEach(select => select.value=''); render(); });
+filters.append(reset);
+function summarize(rows) {
+  return rows.reduce((acc,row) => {
+    for (let i=0;i<4;i++) acc[i] += row[i+4];
+    return acc;
+  },[0,0,0,0]);
+}
+function grouped(rows,keys) {
+  const groups = new Map();
+  for (const row of rows) {
+    const values = keys.map(i=>row[i]);
+    const key = JSON.stringify(values);
+    if (!groups.has(key)) groups.set(key,{values,rows:[]});
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()].map(group=>({values:group.values, totals:summarize(group.rows)}));
+}
+function render() {
+  const rows = data.filter(row=>selects.every((select,i)=>!select.value || row[i]===select.value));
+  const [n,lost,total,lostMrr] = summarize(rows);
+  const kpis = document.getElementById('kpis');
+  const cards = [
+    ['Customers',number.format(n)],['Retained',number.format(n-lost)],
+    ['Churned',number.format(lost)],['Churn rate',percent(lost,n)],
+    ['Total MRR',amount(total)],['Churned MRR',amount(lostMrr)],['MRR lost',percent(lostMrr,total)]
+  ];
+  kpis.replaceChildren(...cards.map(([label,value])=>{
+    const card=el('div',undefined,'panel');
+    card.append(el('div',label,'caption'),el('div',value,'value'));
+    return card;
+  }));
+  const charts = document.getElementById('charts');
+  charts.replaceChildren(...labels.map((label,i)=>{
+    const chart=el('article',undefined,'panel');
+    chart.append(el('h2','Churn by '+label.toLowerCase()));
+    const groups=grouped(rows,[i]);
+    if (!groups.length) chart.append(el('p','No customers match these filters.'));
+    for (const value of options[i]) {
+      const group=groups.find(item=>item.values[0]===value);
+      if (!group) continue;
+      const [count,churned]=group.totals;
+      const bar=el('div',undefined,'bar');
+      const info=el('div',undefined,'bartext');
+      info.append(el('span',value),el('span',`${percent(churned,count)} · ${number.format(count)} customers`));
+      const track=el('div',undefined,'track');
+      track.setAttribute('aria-hidden','true');
+      const fill=el('div',undefined,'fill');
+      fill.style.width=(100*churned/count)+'%';
+      track.append(fill); bar.append(info,track); chart.append(bar);
+    }
+    return chart;
+  }));
+  const combinations=grouped(rows,[0,1]).sort((a,b)=>
+    b.totals[1]/b.totals[0]-a.totals[1]/a.totals[0]);
+  const body=document.getElementById('risk');
+  body.replaceChildren(...combinations.map(({values,totals:[count,churned,,mrr]})=>{
+    const row=el('tr');
+    row.append(...[...values,number.format(count),number.format(churned),percent(churned,count),amount(mrr)].map(v=>el('td',v)));
+    return row;
+  }));
+  if (!combinations.length) {
+    const row=el('tr'); const cell=el('td','No customers match these filters.');
+    cell.colSpan=6; row.append(cell); body.append(row);
+  }
+}
+render();
+</script></body></html>
